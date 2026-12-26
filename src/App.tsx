@@ -6,6 +6,8 @@ import { firestoreRepo } from './lib/repo';
 import { StoreProvider } from './lib/store';
 import Layout from './components/Layout';
 import { Button } from './components/ui';
+import Quote from './components/Quote';
+import { ProfileGate } from './lib/profile';
 import Dashboard from './pages/Dashboard';
 import { Projects, ProjectWorkspace } from './pages/Projects';
 import Generator from './pages/Generator';
@@ -30,7 +32,8 @@ function SignIn() {
     <main className="grid min-h-screen place-items-center p-6">
       <div className="w-full max-w-sm">
         <h1 className="text-3xl font-bold tracking-[0.08em]">CINEPLANNER</h1>
-        <p className="mb-6 text-muted">From Imagination to Cinematic Reality.</p>
+        <p className="mb-4 text-muted">From Imagination to Cinematic Reality.</p>
+        <Quote className="mb-6" />
         <form onSubmit={submit} className="space-y-3">
           <label className="label block">Email<input type="email" required autoComplete="email" className="field mt-1" value={email} onChange={(e) => setEmail(e.target.value)} /></label>
           <label className="label block">Password<input type="password" required minLength={8} autoComplete={register ? 'new-password' : 'current-password'} className="field mt-1" value={password} onChange={(e) => setPassword(e.target.value)} /></label>
@@ -39,7 +42,7 @@ function SignIn() {
         <Button className="mt-2 w-full" onClick={() => run(signInGoogle())}>Continue with Google</Button>
         <div className="mt-3 flex justify-between text-sm">
           <button className="underline" onClick={() => setRegister(!register)}>{register ? 'I have an account' : 'Create account'}</button>
-          <button className="underline" onClick={() => (email ? run(resetPassword(email), 'Reset link sent.') : setMsg('Enter your email first.'))}>Forgot password</button>
+          <button className="underline" type="button" onClick={() => (email ? run(resetPassword(email), `If an account exists for ${email}, a password reset link is on its way. Check your Inbox and Spam folder.`) : setMsg('Type your email above first, then press Forgot password.'))}>Forgot password</button>
         </div>
         <p role="status" className="mt-3 text-sm text-warn-text">{msg}</p>
       </div>
@@ -76,7 +79,11 @@ function CloudApp() {
   const repo = useMemo(() => (user ? firestoreRepo(user) : null), [user]);
   if (user === undefined) return <p className="p-10 text-muted" role="status">Checking your session…</p>;
   if (!user) return <SignIn />;
-  return <StoreProvider key={user.uid} repo={repo!} userName={user.displayName || user.email || 'Filmmaker'} userEmail={user.email ?? ''}>{routes}</StoreProvider>;
+  return (
+    <ProfileGate key={user.uid} user={user}>
+      {(profile) => <StoreProvider repo={repo!} userName={profile.nickname} userEmail={user.email ?? ''}>{routes}</StoreProvider>}
+    </ProfileGate>
+  );
 }
 
 export default function App() {

@@ -3,6 +3,7 @@ import { useStore } from '../lib/store';
 import { isoDate, money, niceDate } from '../lib/utils';
 import { Bar, Status } from '../components/ui';
 import Cover from '../components/Cover';
+import Quote from '../components/Quote';
 
 export default function Dashboard() {
   const { data, project, userName, setProjectId } = useStore();
@@ -20,8 +21,9 @@ export default function Dashboard() {
         <div className="flex flex-col justify-between gap-6">
           <div>
             <p className="text-sm text-muted">{new Date().toLocaleDateString('en-GB', { weekday: 'long', day: 'numeric', month: 'long' })}</p>
-            <h1 className="mt-2 text-4xl font-semibold leading-tight sm:text-5xl">Welcome back,<br />{userName.split(' ')[0]}.</h1>
-            <p className="mt-3 max-w-sm text-muted">From imagination to cinematic reality. {upcoming[0] ? `Next shoot: ${niceDate(upcoming[0].date)}.` : 'No shoot dates scheduled yet.'}</p>
+            <h1 className="mt-2 text-4xl font-semibold leading-tight sm:text-5xl">Welcome back,<br />{userName}.</h1>
+            <Quote className="mt-4 max-w-md" />
+            <p className="mt-4 max-w-sm text-muted">From imagination to cinematic reality. {upcoming[0] ? `Next shoot: ${niceDate(upcoming[0].date)}.` : 'No shoot dates scheduled yet.'}</p>
           </div>
           <div className="flex flex-wrap gap-x-6 gap-y-2 text-sm font-semibold">
             <Link className="border-b-2 border-creative pb-0.5" to="/generator">Break down a scene →</Link>

@@ -1,5 +1,6 @@
 import { useState } from 'react';
 import { useStore } from '../lib/store';
+import { useProfile } from '../lib/profile';
 import { firebaseEnabled } from '../lib/firebase';
 import { COLLECTIONS, emptyWorkspace, type Workspace } from '../lib/types';
 import { seedWorkspace } from '../lib/seed';
@@ -10,6 +11,7 @@ import { Button, Page } from '../components/ui';
 export default function Settings() {
   const { data, health, update, toast } = useStore();
   const [confirm, setConfirm] = useState(false);
+  const account = useProfile();
   async function restore(file: File) {
     try {
       const j = JSON.parse(await file.text()) as Workspace;
@@ -24,6 +26,12 @@ export default function Settings() {
   return (
     <Page title="Settings">
       <div className="max-w-xl space-y-8">
+        {account && (
+          <section><h2 className="mb-2 text-xl font-semibold">Your profile</h2>
+            <p className="mb-3 text-sm">{account.profile.name} · “{account.profile.nickname}” · {account.profile.age} years</p>
+            <Button onClick={account.edit}>Edit profile</Button>
+          </section>
+        )}
         <section><h2 className="mb-3 text-xl font-semibold">Appearance</h2><div className="flex items-center gap-3 text-sm"><ThemeSwitch />Light, dark or follow your system.</div></section>
         <section><h2 className="mb-2 text-xl font-semibold">Connections</h2>
           <dl className="text-sm">
