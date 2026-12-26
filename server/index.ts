@@ -6,7 +6,7 @@ import { existsSync } from 'node:fs';
 import { initializeApp } from 'firebase-admin/app';
 import { getAuth } from 'firebase-admin/auth';
 import { z } from 'zod';
-import { analyseScene, hasImages, hasLlm, renderImage } from './ai.ts';
+import { analyseScene, hasImages, hasLlm, reason, renderImage } from './ai.ts';
 import { LANGUAGES } from '../shared/types.ts';
 
 const { PORT = '8787', FIREBASE_PROJECT_ID, ALLOWED_ORIGIN, ALLOW_UNAUTHENTICATED } = process.env;
@@ -54,7 +54,7 @@ app.post('/api/analyze', limiter, requireUser, async (req, res) => {
     res.json(await analyseScene(body.data));
   } catch (e) {
     console.error(e);
-    res.status(502).json({ error: 'The AI service did not return a usable shot list. Try again.' });
+    res.status(502).json({ error: reason(e) });
   }
 });
 
