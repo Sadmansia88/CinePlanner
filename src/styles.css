@@ -1,0 +1,56 @@
+@import 'tailwindcss';
+
+/* Semantic tokens. Components use these names only, never raw hex. */
+:root {
+  --bg: #f5f1e8; --sidebar: #eee9df; --card: #ffffff; --raised: #faf8f3;
+  --fg: #25282d; --muted: #65645f; --line: #e2ddd2;
+  --accent: #b9792d; --accent-text: #855316; --on-accent: #171a20;
+  --creative: #c96f43; --creative-text: #9a4a24;
+  --ok: #78846b; --ok-text: #4d5942;
+  --info: #647a91; --info-text: #435a72;
+  --warn: #b77f7b; --warn-text: #8c4743;
+  color-scheme: light;
+}
+.dark {
+  --bg: #171a20; --sidebar: #14171c; --card: #22262d; --raised: #292e36;
+  --fg: #f5f1e8; --muted: #a6a8ad; --line: #343941;
+  --accent: #d99b45; --accent-text: #e5ad5c; --on-accent: #171a20;
+  --creative: #c96f43; --creative-text: #e39069;
+  --ok: #78846b; --ok-text: #a9b899;
+  --info: #647a91; --info-text: #9db5cd;
+  --warn: #b77f7b; --warn-text: #dba6a2;
+  color-scheme: dark;
+}
+@theme inline {
+  --color-bg: var(--bg); --color-sidebar: var(--sidebar); --color-card: var(--card); --color-raised: var(--raised);
+  --color-fg: var(--fg); --color-muted: var(--muted); --color-line: var(--line);
+  --color-accent: var(--accent); --color-accent-text: var(--accent-text); --color-on-accent: var(--on-accent);
+  --color-creative: var(--creative); --color-creative-text: var(--creative-text);
+  --color-ok: var(--ok); --color-ok-text: var(--ok-text);
+  --color-info: var(--info); --color-info-text: var(--info-text);
+  --color-warn: var(--warn); --color-warn-text: var(--warn-text);
+  --font-sans: 'Manrope Variable', system-ui, sans-serif;
+  --font-display: 'Space Grotesk Variable', system-ui, sans-serif;
+}
+
+body { background: var(--bg); color: var(--fg); font-family: var(--font-sans); transition: background-color .2s, color .2s; }
+h1, h2, h3 { font-family: var(--font-display); letter-spacing: -0.02em; }
+:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+
+@layer components {
+  .field { width: 100%; background: var(--raised); border: 1px solid var(--line); border-radius: 6px; padding: .5rem .7rem; font-size: .875rem; color: var(--fg); }
+  .field::placeholder { color: var(--muted); }
+  .panel { background: var(--card); border: 1px solid var(--line); border-radius: 10px; }
+  .label { font-size: .75rem; color: var(--muted); font-weight: 600; }
+  .tbl { width: 100%; font-size: .875rem; text-align: left; border-collapse: collapse; }
+  .tbl th { font-size: .75rem; color: var(--muted); font-weight: 600; padding: .6rem .75rem; border-bottom: 1px solid var(--line); white-space: nowrap; }
+  .tbl td { padding: .6rem .75rem; border-bottom: 1px solid var(--line); vertical-align: middle; }
+  /* Film-strip edge: the one recurring signature motif. */
+  .sprockets { height: 10px; background: repeating-linear-gradient(90deg, transparent 0 8px, var(--bg) 8px 16px, transparent 16px 22px); }
+}
+
+@media (prefers-reduced-motion: reduce) { * { transition: none !important; } }
+@media print {
+  aside, header, .no-print { display: none !important; }
+  :root, .dark { --bg: #fff; --card: #fff; --raised: #fff; --fg: #111; --muted: #444; --line: #ccc; }
+}

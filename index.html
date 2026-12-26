@@ -1,0 +1,21 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>CinePlanner — From Imagination to Cinematic Reality</title>
+    <meta name="description" content="Turn written scenes into shot divisions, storyboards and production plans." />
+    <script>
+      // Apply the saved theme before first paint to avoid a flash.
+      try {
+        var p = localStorage.getItem('cp-theme') || 'system';
+        if (p === 'dark' || (p === 'system' && matchMedia('(prefers-color-scheme: dark)').matches))
+          document.documentElement.classList.add('dark');
+      } catch (e) {}
+    </script>
+  </head>
+  <body>
+    <div id="root"></div>
+    <script type="module" src="/src/main.tsx"></script>
+  </body>
+</html>

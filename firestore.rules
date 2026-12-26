@@ -1,0 +1,33 @@
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+    function signedIn() { return request.auth != null; }
+    function email() { return request.auth.token.email.lower(); }
+    function verified() { return signedIn() && request.auth.token.email_verified == true; }
+    function isOwner(p) { return signedIn() && p.ownerId == request.auth.uid; }
+    function isMember(p) { return verified() && email() in p.memberEmails; }
+    function isEditor(p) { return verified() && email() in p.editorEmails; }
+
+    match /users/{userId}/{document=**} {
+      allow read, write: if signedIn() && request.auth.uid == userId;
+    }
+
+    match /projects/{projectId} {
+      allow read: if isOwner(resource.data) || isMember(resource.data);
+      allow create: if isOwner(request.resource.data);
+      // Editors may change project details but never ownership or access lists.
+      allow update: if isOwner(resource.data) && request.resource.data.ownerId == resource.data.ownerId
+        || isEditor(resource.data) && !request.resource.data.diff(resource.data).affectedKeys().hasAny(['ownerId', 'memberEmails', 'editorEmails']);
+      allow delete: if isOwner(resource.data);
+
+      match /{collection}/{itemId} {
+        function parent() { return get(/databases/$(database)/documents/projects/$(projectId)).data; }
+        allow read: if isOwner(parent()) || isMember(parent());
+        // Only the owner manages the member list.
+        allow create, update: if (isOwner(parent()) || (collection != 'members' && isEditor(parent())))
+          && request.resource.data.projectId == projectId;
+        allow delete: if isOwner(parent()) || (collection != 'members' && isEditor(parent()));
+      }
+    }
+  }
+}
