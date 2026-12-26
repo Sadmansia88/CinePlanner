@@ -63,17 +63,41 @@ async function call(url: string, key: string, body: unknown) {
   return r.json();
 }
 
+/** Busy models (500/502/503/504) are common on free tiers: retry, then fall back to a lighter model. */
+export async function withRetry<T>(models: string[], run: (model: string) => Promise<T>, waitMs = 2000): Promise<T> {
+  let last: unknown;
+  for (const model of models) {
+    for (let attempt = 1; attempt <= 2; attempt++) {
+      try {
+        return await run(model);
+      } catch (e) {
+        last = e;
+        if (!/^Provider 50[0234]/.test(e instanceof Error ? e.message : '')) throw e;
+        console.warn(`${model} busy (attempt ${attempt})`);
+        await new Promise((r) => setTimeout(r, waitMs * attempt));
+      }
+    }
+  }
+  throw last;
+}
+
+const textModels = () => {
+  const main = env().LLM_MODEL!;
+  const spare = env().LLM_FALLBACK_MODEL || (main.startsWith('gemini') ? 'gemini-3.5-flash-lite' : '');
+  return spare && spare !== main ? [main, spare] : [main];
+};
+
 export async function analyseScene(brief: SceneBrief & { references: string[] }): Promise<Analysis> {
   const { references, ...rest } = brief;
   const content = [
     { type: 'text', text: JSON.stringify(rest) },
     ...references.map((url) => ({ type: 'image_url', image_url: { url } })),
   ];
-  const j = await call(`${env().LLM_BASE_URL || 'https://api.openai.com/v1'}/chat/completions`, env().LLM_API_KEY!, {
-    model: env().LLM_MODEL,
+  const j = await withRetry(textModels(), (model) => call(`${env().LLM_BASE_URL || 'https://api.openai.com/v1'}/chat/completions`, env().LLM_API_KEY!, {
+    model,
     response_format: { type: 'json_object' },
     messages: [{ role: 'system', content: SYSTEM }, { role: 'user', content: references.length ? content : JSON.stringify(rest) }],
-  });
+  }));
   return parseAnalysis(String(j.choices?.[0]?.message?.content ?? ''));
 }
 
