@@ -111,3 +111,19 @@ export async function run(key: string) {
     set(key, { running: false, error: message });
   }
 }
+
+/** Give each address view access to one uploaded video. Returns the addresses Drive refused. */
+export async function shareVideo(fileId: string, emails: string[]) {
+  const failed: string[] = [];
+  for (const emailAddress of emails) {
+    try {
+      const res = await fetch(`https://www.googleapis.com/drive/v3/files/${fileId}/permissions?sendNotificationEmail=false`, {
+        method: 'POST',
+        headers: { Authorization: `Bearer ${await getToken()}`, 'Content-Type': 'application/json' },
+        body: JSON.stringify({ type: 'user', role: 'reader', emailAddress }),
+      });
+      if (!res.ok) { await problem(res); failed.push(emailAddress); }
+    } catch { failed.push(emailAddress); }
+  }
+  return failed;
+}
