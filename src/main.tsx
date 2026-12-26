@@ -4,6 +4,7 @@ import '@fontsource-variable/manrope';
 import '@fontsource-variable/space-grotesk';
 import '@fontsource-variable/noto-sans-bengali';
 import './styles.css';
+import './lib/glow';
 import App from './App';
 
 createRoot(document.getElementById('root')!).render(<StrictMode><App /></StrictMode>);

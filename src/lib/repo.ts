@@ -113,7 +113,8 @@ export function firestoreRepo(user: User): Repo {
           c === 'equipment' ? doc(database, 'users', user.uid, 'equipment', x.id) : doc(database, 'projects', x.projectId!, c, x.id);
         for (const item of next[c]) {
           if (before.get(item.id) !== item) {
-            const body = await uploadImages(item, (item as { projectId?: string }).projectId ?? 'shared');
+            // Journal photos are small and stay inline, so they work without Cloud Storage.
+            const body = c === 'journal' ? item : await uploadImages(item, (item as { projectId?: string }).projectId ?? 'shared');
             await setDoc(path(item), clean(body) as object);
           }
           before.delete(item.id);

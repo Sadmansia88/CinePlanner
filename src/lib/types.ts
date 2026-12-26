@@ -26,14 +26,15 @@ export interface BudgetLine { id: string; projectId: string; category: string; e
 export interface Expense { id: string; projectId: string; date: string; category: string; description: string; amount: number }
 export interface Member { id: string; projectId: string; name: string; role: string; email: string; access: 'Editor' | 'Viewer' }
 export interface Comment { id: string; projectId: string; author: string; text: string; at: string }
+export interface Journal { id: string; projectId: string; kind: 'bts' | 'start' | 'end' | 'learning'; author: string; text: string; at: string; image?: string }
 export interface Activity { id: string; projectId: string; text: string; at: string }
 
 export interface Workspace {
   projects: Project[]; scenes: Scene[]; shots: Shot[]; days: ShootDay[]; equipment: Equipment[];
-  budget: BudgetLine[]; expenses: Expense[]; members: Member[]; comments: Comment[]; activity: Activity[];
+  budget: BudgetLine[]; expenses: Expense[]; members: Member[]; comments: Comment[]; activity: Activity[]; journal: Journal[];
 }
 export type Collection = keyof Workspace;
-export const COLLECTIONS: Collection[] = ['projects', 'scenes', 'shots', 'days', 'equipment', 'budget', 'expenses', 'members', 'comments', 'activity'];
+export const COLLECTIONS: Collection[] = ['projects', 'scenes', 'shots', 'days', 'equipment', 'budget', 'expenses', 'members', 'comments', 'activity', 'journal'];
 export const emptyWorkspace = (): Workspace => ({
-  projects: [], scenes: [], shots: [], days: [], equipment: [], budget: [], expenses: [], members: [], comments: [], activity: [],
+  projects: [], scenes: [], shots: [], days: [], equipment: [], budget: [], expenses: [], members: [], comments: [], activity: [], journal: [],
 });

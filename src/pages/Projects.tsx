@@ -5,6 +5,7 @@ import { useStore } from '../lib/store';
 import type { Project } from '../lib/types';
 import { readCover, uid } from '../lib/utils';
 import { Videos } from '../components/Videos';
+import { Bts, Motivation } from '../components/Journal';
 import { Bar, Button, Empty, FormModal, Page, Status, type FieldDef } from '../components/ui';
 import Cover from '../components/Cover';
 
@@ -26,7 +27,7 @@ function ProjectForm({ initial, isNew, onClose }: { initial: Project; isNew: boo
       onDelete={isNew ? undefined : () => {
         update((w) => {
           const keep = <T extends { projectId: string }>(l: T[]) => l.filter((x) => x.projectId !== initial.id);
-          return { ...w, projects: w.projects.filter((p) => p.id !== initial.id), scenes: keep(w.scenes), shots: keep(w.shots), days: keep(w.days), budget: keep(w.budget), expenses: keep(w.expenses), members: keep(w.members), comments: keep(w.comments), activity: keep(w.activity) };
+          return { ...w, projects: w.projects.filter((p) => p.id !== initial.id), scenes: keep(w.scenes), shots: keep(w.shots), days: keep(w.days), budget: keep(w.budget), expenses: keep(w.expenses), members: keep(w.members), comments: keep(w.comments), activity: keep(w.activity), journal: keep(w.journal) };
         });
         nav('/projects');
       }}>
@@ -77,7 +78,8 @@ export function ProjectWorkspace() {
   const shots = data.shots.filter((s) => s.projectId === p.id);
   const pct = shots.length ? (shots.filter((s) => s.status === 'Approved' || s.status === 'Shot').length / shots.length) * 100 : 0;
   return (
-    <div>
+    <div className="project-page">
+      <div className="ambient no-print" aria-hidden="true"><Cover project={p} className="h-full" /></div>
       <div className="relative">
         <Cover project={p} className="h-64 sm:h-80" />
         {canEdit && (
@@ -102,7 +104,6 @@ export function ProjectWorkspace() {
           <div><dt className="label">Cinematographer</dt><dd>{p.dp || '—'}</dd></div>
           <div><dt className="label">Shots approved: {Math.round(pct)}%</dt><dd className="pt-2"><Bar value={pct} label="Progress" tone="bg-ok" /></dd></div>
         </dl>
-        <div className="mt-6"><Videos key={p.id} project={p} /></div>
         <nav aria-label="Project" className="mt-6 grid gap-px overflow-hidden rounded-lg border border-line bg-line sm:grid-cols-3">
           {([['/scenes', 'Scenes', count(data.scenes)], ['/shots', 'Shot list', shots.length], ['/storyboards', 'Storyboard', shots.length], ['/schedule', 'Shoot days', count(data.days)], ['/budget', 'Expenses', count(data.expenses)], ['/team', 'Crew', count(data.members)]] as const).map(([to, label, n]) => (
             <Link key={to} to={to} onClick={() => setProjectId(p.id)} className="flex items-baseline justify-between bg-card p-4 hover:bg-raised">
@@ -110,6 +111,11 @@ export function ProjectWorkspace() {
             </Link>
           ))}
         </nav>
+        <div className="mt-10 space-y-10">
+          <Motivation key={`m-${p.id}`} project={p} />
+          <Bts key={`b-${p.id}`} project={p} />
+          <Videos key={p.id} project={p} />
+        </div>
       </Page>
       {editing && <ProjectForm initial={p} isNew={false} onClose={() => setEditing(false)} />}
     </div>
