@@ -2,6 +2,7 @@ import type { ShotPlan, ShotStatus } from '../../shared/types';
 
 export interface Note { id: string; x: number; y: number; text: string }
 export interface Project {
+  videos?: { id: string; name: string; url: string; size: number }[];
   id: string; title: string; genre: string; status: 'Development' | 'Pre-production' | 'Production' | 'Post' | 'Wrapped';
   director: string; dp: string; cover?: string; logline: string; hue: number; currency: string;
 }

@@ -4,6 +4,7 @@ import { Plus } from 'lucide-react';
 import { useStore } from '../lib/store';
 import type { Project } from '../lib/types';
 import { readCover, uid } from '../lib/utils';
+import { Videos } from '../components/Videos';
 import { Bar, Button, Empty, FormModal, Page, Status, type FieldDef } from '../components/ui';
 import Cover from '../components/Cover';
 
@@ -101,6 +102,7 @@ export function ProjectWorkspace() {
           <div><dt className="label">Cinematographer</dt><dd>{p.dp || '—'}</dd></div>
           <div><dt className="label">Shots approved: {Math.round(pct)}%</dt><dd className="pt-2"><Bar value={pct} label="Progress" tone="bg-ok" /></dd></div>
         </dl>
+        <div className="mt-6"><Videos key={p.id} project={p} /></div>
         <nav aria-label="Project" className="mt-6 grid gap-px overflow-hidden rounded-lg border border-line bg-line sm:grid-cols-3">
           {([['/scenes', 'Scenes', count(data.scenes)], ['/shots', 'Shot list', shots.length], ['/storyboards', 'Storyboard', shots.length], ['/schedule', 'Shoot days', count(data.days)], ['/budget', 'Expenses', count(data.expenses)], ['/team', 'Crew', count(data.members)]] as const).map(([to, label, n]) => (
             <Link key={to} to={to} onClick={() => setProjectId(p.id)} className="flex items-baseline justify-between bg-card p-4 hover:bg-raised">
