@@ -29,7 +29,7 @@ export function readImage(file: File, max = 1280): Promise<string> {
 
 export function downloadFile(name: string, content: string, type: string) {
   const a = document.createElement('a');
-  a.href = URL.createObjectURL(new Blob([content], { type }));
+  a.href = URL.createObjectURL(new Blob([type === 'text/csv' ? '\uFEFF' + content : content], { type }));
   a.download = name;
   a.click();
   setTimeout(() => URL.revokeObjectURL(a.href), 1000);

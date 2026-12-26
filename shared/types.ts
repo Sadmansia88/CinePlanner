@@ -33,7 +33,10 @@ export interface Analysis {
   shots: ShotPlan[];
 }
 
+export const LANGUAGES = ['Auto', 'বাংলা', 'English'] as const;
+
 export interface SceneBrief {
+  language?: (typeof LANGUAGES)[number];
   description: string;
   mood: string;
   visualStyle: string;

@@ -29,8 +29,8 @@
   --color-ok: var(--ok); --color-ok-text: var(--ok-text);
   --color-info: var(--info); --color-info-text: var(--info-text);
   --color-warn: var(--warn); --color-warn-text: var(--warn-text);
-  --font-sans: 'Manrope Variable', system-ui, sans-serif;
-  --font-display: 'Space Grotesk Variable', system-ui, sans-serif;
+  --font-sans: 'Manrope Variable', 'Noto Sans Bengali Variable', system-ui, sans-serif;
+  --font-display: 'Space Grotesk Variable', 'Noto Sans Bengali Variable', system-ui, sans-serif;
 }
 
 body { background: var(--bg); color: var(--fg); font-family: var(--font-sans); transition: background-color .2s, color .2s; }
@@ -49,7 +49,44 @@ h1, h2, h3 { font-family: var(--font-display); letter-spacing: -0.02em; }
   .sprockets { height: 10px; background: repeating-linear-gradient(90deg, transparent 0 8px, var(--bg) 8px 16px, transparent 16px 22px); }
 }
 
-@media (prefers-reduced-motion: reduce) { * { transition: none !important; } }
+:lang(bn) h2, :lang(bn) h3 { letter-spacing: 0; }
+
+/* Motion: short, eased, and only on entry or interaction.
+   "backwards" fill keeps no transform behind once an animation ends. */
+@keyframes rise { from { opacity: 0; transform: translateY(14px); } }
+@keyframes fade { from { opacity: 0; } }
+@keyframes pop { from { opacity: 0; transform: translateY(10px) scale(.97); } }
+@keyframes slide-in { from { opacity: 0; transform: translateX(24px); } }
+@keyframes grow { from { width: 0; } }
+@keyframes shimmer { to { background-position: -200% 0; } }
+
+.rise, main > * > *, main > .dark section { animation: rise .45s cubic-bezier(.2, .7, .2, 1) backwards; }
+main > * > :nth-child(2) { animation-delay: 70ms; }
+main > * > :nth-child(3) { animation-delay: 140ms; }
+main > * > :nth-child(n+4) { animation-delay: 210ms; }
+.tbl tbody tr, main ol > li, main ul > li { animation: fade .4s ease backwards; }
+:is(.tbl tbody tr, main ol > li, main ul > li):nth-child(2) { animation-delay: 50ms; }
+:is(.tbl tbody tr, main ol > li, main ul > li):nth-child(3) { animation-delay: 100ms; }
+:is(.tbl tbody tr, main ol > li, main ul > li):nth-child(4) { animation-delay: 150ms; }
+:is(.tbl tbody tr, main ol > li, main ul > li):nth-child(n+5) { animation-delay: 200ms; }
+ol > li.rise { animation-name: rise; }
+
+dialog[open] { animation: pop .25s cubic-bezier(.2, .7, .2, 1); }
+dialog[open]::backdrop { animation: fade .25s ease; }
+header .panel { animation: pop .18s ease; }
+[aria-live] > .panel { animation: slide-in .3s ease; }
+[role='progressbar'] > div { animation: grow .8s cubic-bezier(.2, .7, .2, 1); transition: width .4s ease; }
+
+button, a, .field, .panel, nav a svg { transition: color .18s, background-color .18s, border-color .18s, filter .18s, transform .18s, box-shadow .18s; }
+button:not(:disabled):active { transform: scale(.97); }
+nav a:hover svg { transform: translateX(2px); }
+main a img, main a svg[role='img'], main li svg[role='img'] { transition: transform .5s cubic-bezier(.2, .7, .2, 1), filter .3s; }
+main a:hover img, main a:hover svg[role='img'], main li button:hover svg[role='img'] { transform: scale(1.04); }
+main a:has(img, svg[role='img']), main li button:has(svg[role='img']) { overflow: hidden; }
+
+.shimmer { background: linear-gradient(100deg, var(--card) 30%, var(--raised) 50%, var(--card) 70%) 0 0 / 200% 100%; animation: shimmer 1.2s linear infinite; }
+
+@media (prefers-reduced-motion: reduce) { *, *::before, *::after { animation: none !important; transition: none !important; } }
 @media print {
   aside, header, .no-print { display: none !important; }
   :root, .dark { --bg: #fff; --card: #fff; --raised: #fff; --fg: #111; --muted: #444; --line: #ccc; }

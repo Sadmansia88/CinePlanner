@@ -35,3 +35,14 @@ describe('split clauses', () => {
     expect(analyseDemo(brief).shots.some((s) => s.description.startsWith('Young man slowly turns around'))).toBe(true);
   });
 });
+
+describe('bangla scripts', () => {
+  const b = analyseDemo({ ...brief, description: 'রাতের বেলা একটি যুবক ছাদে একা বসে আছে। সে শুনতে পায় কেউ তার নাম ধরে ডাকছে এবং ধীরে ধীরে ঘুরে তাকায়।' });
+  it('reads character and place in Bangla', () => {
+    expect(b.characters).toEqual(['যুবক']);
+    expect(b.environment).toBe('EXT. ছাদ — রাত'.normalize('NFC'));
+  });
+  it('covers perception and turn', () => {
+    expect(b.shots.map((s) => s.size)).toEqual(expect.arrayContaining(['EWS', 'CU', 'POV', 'MCU', 'ECU']));
+  });
+});

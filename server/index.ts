@@ -7,6 +7,7 @@ import { initializeApp } from 'firebase-admin/app';
 import { getAuth } from 'firebase-admin/auth';
 import { z } from 'zod';
 import { analyseScene, hasImages, hasLlm, renderImage } from './ai.ts';
+import { LANGUAGES } from '../shared/types.ts';
 
 const { PORT = '8787', FIREBASE_PROJECT_ID, ALLOWED_ORIGIN, ALLOW_UNAUTHENTICATED } = process.env;
 const openLocal = ALLOW_UNAUTHENTICATED === 'true';
@@ -38,6 +39,7 @@ const briefSchema = z.object({
   description: z.string().min(15).max(4000), mood: z.string().max(40), visualStyle: z.string().max(40),
   aspectRatio: z.string().max(10), complexity: z.enum(['Simple', 'Standard', 'Complex']),
   instructions: z.string().max(600), characters: z.string().max(600), location: z.string().max(300),
+  language: z.enum(LANGUAGES).default('Auto'),
   references: z.array(image).max(4).default([]),
 });
 const imageSchema = z.object({ prompt: z.string().min(10).max(3000), style: z.enum(['previs', 'sketch']), aspectRatio: z.string().max(10) });

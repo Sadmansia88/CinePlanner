@@ -3,12 +3,13 @@ import { useNavigate, useSearchParams } from 'react-router-dom';
 import { Sparkles, Trash2 } from 'lucide-react';
 import { useStore } from '../lib/store';
 import { analyse, generateImage } from '../lib/api';
-import { RATIOS, SIZES, type Analysis, type SceneBrief, type ShotPlan } from '../../shared/types';
+import { LANGUAGES, RATIOS, SIZES, type Analysis, type SceneBrief, type ShotPlan } from '../../shared/types';
 import type { Shot } from '../lib/types';
 import { readImage, uid } from '../lib/utils';
 import { Button, Empty, Page } from '../components/ui';
 import Frame from '../components/Frame';
 
+const EXAMPLE_BN = 'রাতের বেলা একটি যুবক ছাদে একা বসে আছে। সে শুনতে পায় কেউ তার নাম ধরে ডাকছে এবং ধীরে ধীরে ঘুরে তাকায়।';
 const EXAMPLE = 'A young man is sitting alone on a rooftop at night. He hears someone calling his name and slowly turns around.';
 
 export default function Generator() {
@@ -20,7 +21,7 @@ export default function Generator() {
   const [sceneId, setSceneId] = useState(start?.id ?? '');
   const [brief, setBrief] = useState<SceneBrief>({
     description: start?.script ?? '', mood: 'Mystery', visualStyle: 'Naturalistic', aspectRatio: '2.39:1', complexity: 'Standard',
-    instructions: '', characters: start?.characters ?? '', location: start?.location ?? '',
+    language: 'Auto', instructions: '', characters: start?.characters ?? '', location: start?.location ?? '',
   });
   const [refs, setRefs] = useState<string[]>(start?.references ?? []);
   const [style, setStyle] = useState<'previs' | 'sketch'>('previs');
@@ -73,6 +74,8 @@ export default function Generator() {
     nav('/shots');
   }
 
+  const bangla = /[\u0980-\u09FF]/.test(result?.shots[0]?.description ?? '');
+
   const select = (label: string, key: keyof SceneBrief, options: readonly string[]) => (
     <label className="label">{label}
       <select className="field mt-1" value={brief[key]} onChange={(e) => set({ [key]: e.target.value })}>{options.map((o) => <option key={o}>{o}</option>)}</select>
@@ -97,6 +100,7 @@ export default function Generator() {
           </label>
           <div className="mt-2 flex justify-between text-xs text-muted">
             <button className="underline" onClick={() => set({ description: EXAMPLE })}>Use the rooftop example</button>
+            <button className="mr-auto ml-4 underline" lang="bn" onClick={() => set({ description: EXAMPLE_BN })}>বাংলা উদাহরণ</button>
             <span>{brief.description.length}/4000</span>
           </div>
 
@@ -115,6 +119,8 @@ export default function Generator() {
         </section>
 
         <aside aria-label="Generation controls" className="flex flex-col gap-4 border-line bg-sidebar p-5 xl:border-l">
+          {select('Output language', 'language', LANGUAGES)}
+          {!health.ai && <p className="-mt-2 text-xs text-muted">Demo mode follows the script of your text.</p>}
           {select('Mood', 'mood', ['Mystery', 'Tense', 'Melancholy', 'Romantic', 'Hopeful', 'Comic', 'Calm'])}
           {select('Visual style', 'visualStyle', ['Naturalistic', 'Film noir', 'Documentary', 'Warm nostalgic', 'High contrast', 'Minimalist'])}
           <fieldset><legend className="label mb-1">Aspect ratio</legend>
@@ -137,8 +143,13 @@ export default function Generator() {
         </aside>
       </div>
 
+      {busy && !result && (
+        <div aria-hidden className="border-t border-line p-4 sm:p-8">
+          <div className="grid gap-6 md:grid-cols-2 2xl:grid-cols-3">{[0, 1, 2].map((i) => <div key={i} className="shimmer aspect-video rounded-sm" />)}</div>
+        </div>
+      )}
       {result && (
-        <section className="border-t border-line p-4 sm:p-8">
+        <section lang={bangla ? 'bn' : 'en'} className="rise border-t border-line p-4 sm:p-8">
           <div className="flex flex-wrap items-start justify-between gap-4">
             <div>
               <h2 className="text-2xl font-semibold">{result.environment}</h2>
@@ -153,7 +164,7 @@ export default function Generator() {
           {!health.images && <p className="mt-3 text-xs text-muted">Frames below are drawn blocking diagrams, not AI images. Connect an image API to generate artwork.</p>}
           <ol className="mt-6 grid gap-x-6 gap-y-10 md:grid-cols-2 2xl:grid-cols-3">
             {frames.map((f, i) => (
-              <li key={f.id}>
+              <li key={f.id} className="rise" style={{ animationDelay: `${Math.min(i, 12) * 70}ms` }}>
                 <div className="rounded-sm border border-line bg-black p-1.5"><Frame shot={f} /></div>
                 <div className="mt-2 flex items-center justify-between">
                   <h3 className="font-semibold"><span className="mr-2 text-accent-text">{String(i + 1).padStart(2, '0')}</span>

@@ -8,7 +8,7 @@ Cinematography and film production management: scene breakdown into shots, story
 
 | | Demo mode (no keys) | Connected mode |
 |---|---|---|
-| Scene breakdown | Rule-based engine, **not AI**, English only, labelled in the UI | Any OpenAI-compatible LLM |
+| Scene breakdown | Rule-based engine, **not AI**, English and Bangla, labelled in the UI | Any OpenAI-compatible LLM |
 | Storyboard frames | Drawn blocking diagrams, or your uploads | AI images from an image API |
 | Data | This browser (IndexedDB), with backup/restore | Firebase Auth, Firestore, Storage |
 
@@ -60,7 +60,8 @@ GitHub Pages serves static files only, so the API server must be hosted elsewher
 - AI routes were tested only with a stand-in provider, not a live model.
 - No live sync: reload to see a teammate's changes; concurrent edits to one item keep the last write.
 - Character and location consistency relies on repeating their descriptions in each image prompt; reference photos go to scene analysis, not to image generation.
-- Demo engine uses simple English keyword rules. Review every suggestion.
+- Demo engine uses simple English and Bangla keyword rules. Romanized Bangla is not recognised in demo mode. Review every suggestion.
+- The interface itself is in English; Bangla applies to scene input and shot breakdowns.
 - The 180° rule is advised in notes, not verified.
 - Automated tests cover the demo engine and CSV safety only.
 

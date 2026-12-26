@@ -1,7 +1,8 @@
 import type { Analysis, SceneBrief, ShotPlan } from '../../shared/types';
+import { analyseBangla, isBangla } from './banglaEngine';
 
 /**
- * DEMO MODE analyser. Rule-based, English only, no AI model involved.
+ * DEMO MODE analyser. Rule-based (English here, Bangla in banglaEngine.ts), no AI model involved.
  * It splits a description into narrative beats and applies standard coverage grammar.
  * The UI must always label its output as demo output.
  */
@@ -36,6 +37,7 @@ const PLACES = /\b(rooftop|room|bedroom|kitchen|office|street|alley|forest|beach
 
 export function analyseDemo(brief: SceneBrief): Analysis {
   const text = brief.description.trim();
+  if (isBangla(text)) return analyseBangla(brief);
   const sentences = splitBeats(text);
   const characters = findCharacters(text, brief.characters);
   const lead = characters[0];
