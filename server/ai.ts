@@ -4,7 +4,8 @@ import { ANGLES, MOVES, SIZES, type Analysis, type SceneBrief } from '../shared/
 /* Works with any OpenAI-compatible provider. Keys never leave this process. */
 const env = () => process.env;
 export const hasLlm = () => Boolean(env().LLM_API_KEY && env().LLM_MODEL);
-export const hasImages = () => Boolean(env().IMAGE_API_KEY && env().IMAGE_MODEL);
+const hasCloudflare = () => Boolean(env().CF_ACCOUNT_ID && env().CF_API_TOKEN);
+export const hasImages = () => hasCloudflare() || Boolean(env().IMAGE_API_KEY && env().IMAGE_MODEL);
 
 /* Models often drift from the exact shape (case, "5s", objects in lists), so normalise before validating. */
 const str = (v: unknown): string =>
@@ -101,7 +102,53 @@ export async function analyseScene(brief: SceneBrief & { references: string[] })
   return parseAnalysis(String(j.choices?.[0]?.message?.content ?? ''));
 }
 
-export async function renderImage(req: { prompt: string; style: string; aspectRatio: string }): Promise<string> {
+export interface ImageRequest { prompt: string; style: string; aspectRatio: string; reference?: string }
+
+export function imagePrompt(req: ImageRequest, description: string) {
+  const look = req.style === 'sketch' ? 'Hand-drawn black-and-white storyboard sketch.' : 'Realistic cinematic film still, photographed with a cinema camera.';
+  const follow = req.reference
+    ? 'Image 0 is a rough hand drawing. Recreate it, keeping the same composition, positions, poses and camera angle. Do not show pencil lines or paper unless a sketch was asked for.'
+    : '';
+  return `${look} ${follow} Scene: ${description}`;
+}
+
+/** The image model follows English best, so Bangla shot text is translated first. */
+async function toEnglish(prompt: string): Promise<string> {
+  if (!/[\u0980-\u09FF]/.test(prompt) || !hasLlm()) return prompt;
+  try {
+    const j = await withRetry(textModels(), (model) => call(`${env().LLM_BASE_URL || 'https://api.openai.com/v1'}/chat/completions`, env().LLM_API_KEY!, {
+      model, messages: [{ role: 'user', content: `Translate this film shot description into English. Reply with the translation only.\n\n${prompt}` }],
+    }));
+    return String(j.choices?.[0]?.message?.content || prompt);
+  } catch {
+    return prompt;
+  }
+}
+
+/** Cloudflare Workers AI, FLUX.2 klein: has a free daily allowance and accepts a reference picture. */
+async function cloudflareImage(req: ImageRequest): Promise<string> {
+  const [width, height] = ({ '9:16': [576, 1024], '4:3': [1024, 768], '2.39:1': [1024, 432], '1.85:1': [1024, 560] } as Record<string, number[]>)[req.aspectRatio] ?? [1024, 576];
+  const form = new FormData();
+  form.append('prompt', imagePrompt(req, await toEnglish(req.prompt)));
+  form.append('width', String(width));
+  form.append('height', String(height));
+  if (req.reference) {
+    const [meta, data] = req.reference.split(',');
+    form.append('input_image_0', new Blob([Buffer.from(data, 'base64')], { type: meta.slice(5, meta.indexOf(';')) }), 'drawing');
+  }
+  const model = env().CF_IMAGE_MODEL || '@cf/black-forest-labs/flux-2-klein-4b';
+  const r = await fetch(`https://api.cloudflare.com/client/v4/accounts/${env().CF_ACCOUNT_ID}/ai/run/${model}`, {
+    method: 'POST', headers: { Authorization: `Bearer ${env().CF_API_TOKEN}` }, body: form, signal: AbortSignal.timeout(120_000),
+  });
+  if (!r.ok) throw new Error(`Provider ${r.status}: ${(await r.text()).slice(0, 300)}`);
+  const b64: unknown = ((await r.json()) as { result?: { image?: unknown } }).result?.image;
+  if (typeof b64 !== 'string') throw new Error('No image in provider response');
+  return `data:image/${b64.startsWith('iVBOR') ? 'png' : 'jpeg'};base64,${b64}`;
+}
+
+export async function renderImage(req: ImageRequest): Promise<string> {
+  if (hasCloudflare()) return cloudflareImage(req);
+  if (req.reference) throw new Error('This image provider cannot use a drawing');
   const look = req.style === 'sketch' ? 'Hand-drawn black-and-white storyboard sketch.' : 'Realistic cinematic film still.';
   const size = req.aspectRatio === '9:16' ? '1024x1536' : req.aspectRatio === '4:3' ? '1024x1024' : '1536x1024';
   const j = await call(`${env().IMAGE_BASE_URL || 'https://api.openai.com/v1'}/images/generations`, env().IMAGE_API_KEY!, {

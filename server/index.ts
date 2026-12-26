@@ -42,7 +42,7 @@ const briefSchema = z.object({
   language: z.enum(LANGUAGES).default('Auto'),
   references: z.array(image).max(4).default([]),
 });
-const imageSchema = z.object({ prompt: z.string().min(10).max(3000), style: z.enum(['previs', 'sketch']), aspectRatio: z.string().max(10) });
+const imageSchema = z.object({ prompt: z.string().min(10).max(3000), style: z.enum(['previs', 'sketch']), aspectRatio: z.string().max(10), reference: image.optional() });
 
 app.get('/api/health', (_req, res) => void res.json({ ai: hasLlm(), images: hasImages() }));
 
@@ -66,7 +66,7 @@ app.post('/api/image', limiter, requireUser, async (req, res) => {
     res.json({ image: await renderImage(body.data) });
   } catch (e) {
     console.error(e);
-    res.status(502).json({ error: 'Image generation failed.' });
+    res.status(502).json({ error: reason(e).replace('LLM_MODEL', 'CF_IMAGE_MODEL').replace('API key', 'image key') });
   }
 });
 

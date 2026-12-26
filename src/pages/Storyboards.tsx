@@ -3,6 +3,7 @@ import { Link } from 'react-router-dom';
 import { ChevronLeft, ChevronRight, Maximize2 } from 'lucide-react';
 import { useStore } from '../lib/store';
 import { generateImage } from '../lib/api';
+import { auth } from '../lib/firebase';
 import { readImage, uid } from '../lib/utils';
 import { Button, Empty, Modal, Page, Status } from '../components/ui';
 import Frame from '../components/Frame';
@@ -19,6 +20,8 @@ export default function Storyboards() {
   const scene = scenes.find((s) => s.id === sceneId) ?? scenes[0];
   const list = shots.filter((r) => r.scene.id === scene?.id);
   const current = list.find((r) => r.shot.id === sel) ?? list[0];
+  // The hosted AI server only accepts signed-in people.
+  const canImage = health.images && (!auth || !!auth.currentUser);
 
   useEffect(() => {
     if (full === null) return;
@@ -37,11 +40,15 @@ export default function Storyboards() {
     upsert('shots', { ...current.shot, notes: [...current.shot.notes, note] });
   };
 
-  async function generate() {
+  async function generate(drawing?: File) {
     const s = current!.shot;
     setBusy(true);
     try {
-      const image = await generateImage(`${s.description}. ${s.size}, ${s.angle}, ${s.lens}. ${s.composition}. ${s.lighting}. Characters: ${scene.characters}. Location: ${scene.location}`, s.style, s.aspectRatio);
+      // The image model needs reference pictures under 512px.
+      const reference = drawing && await readImage(drawing, 511);
+      const made = await generateImage(`${s.description}. ${s.size}, ${s.angle}, ${s.lens}. ${s.composition}. ${s.lighting}. Characters: ${scene.characters}. Location: ${scene.location}`, s.style, s.aspectRatio, reference);
+      // Re-compress so the frame stays small enough to save with the project.
+      const image = await readImage(new File([await (await fetch(made)).blob()], 'frame', { type: made.slice(5, made.indexOf(';')) }), 1024);
       upsert('shots', { ...s, image, imageKind: 'ai' }, `Frame ${current!.code} generated`);
     } catch (e) { toast((e as Error).message, true); }
     setBusy(false);
@@ -86,7 +93,10 @@ export default function Storyboards() {
             <div className="flex flex-wrap gap-2">
               <Button disabled={!canEdit} onClick={() => upsert('shots', { ...current.shot, status: 'Approved' }, `Frame ${current.code} approved`)}>Approve</Button>
               <Button disabled={!canEdit} onClick={() => upsert('shots', { ...current.shot, style: current.shot.style === 'sketch' ? 'previs' : 'sketch' })}>{current.shot.style === 'sketch' ? 'Colour' : 'Sketch'}</Button>
-              {health.images && <Button variant="creative" disabled={busy || !canEdit} onClick={generate}>{busy ? 'Generating…' : 'Generate image'}</Button>}
+              {canImage && <Button variant="creative" disabled={busy || !canEdit} onClick={() => generate()}>{busy ? 'Generating…' : 'Generate image'}</Button>}
+              {canImage && <label className={`rounded-md border border-accent px-3 py-1.5 text-sm font-semibold focus-within:outline-2 ${busy ? 'opacity-50' : 'cursor-pointer'}`}>My drawing → Image
+                <input type="file" accept="image/*" className="sr-only" disabled={busy || !canEdit} onChange={(e) => { const f = e.target.files?.[0]; e.target.value = ''; if (f) generate(f); }} />
+              </label>}
               <label className="cursor-pointer rounded-md border border-line px-3 py-1.5 text-sm font-semibold focus-within:outline-2">Upload frame
                 <input type="file" accept="image/*" className="sr-only" disabled={!canEdit} onChange={(e) => e.target.files?.[0] && readImage(e.target.files[0]).then((image) => upsert('shots', { ...current.shot, image, imageKind: 'upload' })).catch((er) => toast(er.message, true))} />
               </label>

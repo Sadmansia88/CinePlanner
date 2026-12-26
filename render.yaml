@@ -12,6 +12,10 @@ services:
         value: https://generativelanguage.googleapis.com/v1beta/openai
       - key: LLM_MODEL
         value: gemini-3.8-flash
+      - key: CF_ACCOUNT_ID
+        sync: false
+      - key: CF_API_TOKEN
+        sync: false
       - key: LLM_API_KEY
         sync: false
       - key: FIREBASE_PROJECT_ID

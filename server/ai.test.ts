@@ -1,5 +1,5 @@
 import { test, expect } from 'vitest';
-import { parseAnalysis, reason, withRetry } from './ai.ts';
+import { imagePrompt, parseAnalysis, reason, withRetry } from './ai.ts';
 
 test('tolerates small format drift from the model', () => {
   const a = parseAnalysis('Here:\n```json\n{"summary":"s","characters":[{"name":"Mim"}],"shots":[{"size":"cu","angle":"eye-level","movement":"Push-In","duration":"5s","lens":50}]}\n```');
@@ -26,4 +26,10 @@ test('retries a busy model and then uses the spare one', async () => {
   expect(out).toBe('ok');
   expect(seen).toEqual(['main', 'main', 'spare']);
   await expect(withRetry(['main', 'spare'], async () => { throw new Error('Provider 400: bad'); }, 1)).rejects.toThrow('400');
+});
+
+test('a drawing asks the image model to keep its composition', () => {
+  const p = imagePrompt({ prompt: '', style: 'previs', aspectRatio: '16:9', reference: 'data:image/jpeg;base64,x' }, 'a girl on a roof');
+  expect(p).toContain('Image 0');
+  expect(p).toContain('a girl on a roof');
 });

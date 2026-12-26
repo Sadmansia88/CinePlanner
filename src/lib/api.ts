@@ -36,5 +36,5 @@ export async function analyse(brief: SceneBrief, references: string[], health: H
   return { ...analyseDemo(brief), demo: true };
 }
 
-export const generateImage = (prompt: string, style: string, aspectRatio: string) =>
-  post<{ image: string }>('image', { prompt, style, aspectRatio }).then((r) => r.image);
+export const generateImage = (prompt: string, style: string, aspectRatio: string, reference?: string) =>
+  post<{ image: string }>('image', { prompt, style, aspectRatio, reference }).then((r) => r.image);
