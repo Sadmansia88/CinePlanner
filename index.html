@@ -3,8 +3,14 @@
   <head>
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-    <title>CinePlanner — From Imagination to Cinematic Reality</title>
-    <meta name="description" content="Turn written scenes into shot divisions, storyboards and production plans." />
+    <title>CinePlanner — Film Production Planner, Shot List &amp; Storyboard App</title>
+    <meta name="description" content="CinePlanner is a film production planning web app: turn scenes into shot lists and storyboards, plan shooting schedules, budgets and crew. বাংলা সাপোর্ট সহ।" />
+    <link rel="canonical" href="https://sadmansia88.github.io/CinePlanner/" />
+    <meta property="og:type" content="website" />
+    <meta property="og:title" content="CinePlanner — From Imagination to Cinematic Reality" />
+    <meta property="og:description" content="Plan your film: shot lists, storyboards, schedules and budgets." />
+    <meta property="og:url" content="https://sadmansia88.github.io/CinePlanner/" />
+    <script type="application/ld+json">{"@context":"https://schema.org","@type":"WebApplication","name":"CinePlanner","url":"https://sadmansia88.github.io/CinePlanner/","applicationCategory":"MultimediaApplication","operatingSystem":"Web","description":"Film production planning: shot lists, storyboards, schedules and budgets."}</script>
     <script>
       // Apply the saved theme before first paint to avoid a flash.
       try {
@@ -15,7 +21,13 @@
     </script>
   </head>
   <body>
-    <div id="root"></div>
+    <div id="root">
+      <!-- Shown until the app loads; also readable by search engines. -->
+      <main style="font-family: system-ui; max-width: 40rem; margin: 3rem auto; padding: 0 1rem">
+        <h1>CinePlanner</h1>
+        <p>A film production planning app for filmmakers and students: scene breakdown, shot lists, storyboards, shooting schedules, equipment, budget and crew.</p>
+      </main>
+    </div>
     <script type="module" src="/src/main.tsx"></script>
   </body>
 </html>
