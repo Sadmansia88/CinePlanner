@@ -5,6 +5,7 @@ import { useStore } from '../lib/store';
 import type { Project } from '../lib/types';
 import { readCover, uid } from '../lib/utils';
 import { Videos } from '../components/Videos';
+import Roadmap from '../components/Roadmap';
 import { Bts, Motivation } from '../components/Journal';
 import { Bar, Button, Empty, FormModal, Page, Status, type FieldDef } from '../components/ui';
 import Cover from '../components/Cover';
@@ -112,6 +113,7 @@ export function ProjectWorkspace() {
           ))}
         </nav>
         <div className="mt-10 space-y-10">
+          <Roadmap project={p} />
           <Motivation key={`m-${p.id}`} project={p} />
           <Bts key={`b-${p.id}`} project={p} />
           <Videos key={p.id} project={p} />

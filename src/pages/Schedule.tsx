@@ -100,6 +100,15 @@ export default function Schedule() {
             <p className="text-sm">{data.equipment.filter((e) => sheet.equipmentIds.includes(e.id)).map((e) => e.name).join(', ') || '—'}</p>
             <h4 className="mt-4 font-bold">Notes</h4><p className="text-sm">{sheet.notes || '—'}</p>
           </div>
+          <Button className="no-print mr-2 mt-4" onClick={() => {
+            const text = [
+              `*CALL SHEET — ${project?.title}*`, `Date: ${niceDate(sheet.date)}`, `Call: ${sheet.callTime} | Wrap: ${sheet.wrapTime}`, `Location: ${sheet.location}`,
+              '', '*Scenes*', ...scenes.filter((s) => sheet.sceneIds.includes(s.id)).map((s) => `${s.number}. ${s.heading}`),
+              '', '*Crew*', ...crew.filter((c) => sheet.crewIds.includes(c.id)).map((c) => `${c.name} — ${c.role}`),
+              ...(sheet.notes ? ['', `Notes: ${sheet.notes}`] : []),
+            ].join('\n');
+            navigator.clipboard.writeText(text).then(() => toast('Copied. Paste it in WhatsApp.'), () => toast('Could not copy.', true));
+          }}>Copy for WhatsApp</Button>
           <Button variant="primary" className="no-print mt-4" onClick={() => {
             const w = window.open('', '_blank');
             if (!w) return toast('Allow pop-ups to print the call sheet.', true);

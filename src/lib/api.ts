@@ -8,7 +8,7 @@ export interface Health { ai: boolean; images: boolean }
 
 export async function getHealth(): Promise<Health> {
   try {
-    const r = await fetch(`${BASE}/api/health`, { signal: AbortSignal.timeout(4000) });
+    const r = await fetch(`${BASE}/api/health`, { signal: AbortSignal.timeout(BASE ? 70_000 : 4000) });
     if (!r.ok) throw new Error();
     const j = await r.json();
     return { ai: j.ai === true, images: j.images === true };
@@ -30,7 +30,8 @@ async function post<T>(path: string, body: unknown): Promise<T> {
 }
 
 export async function analyse(brief: SceneBrief, references: string[], health: Health): Promise<Analysis & { demo: boolean }> {
-  if (health.ai) return { ...(await post<Analysis>('analyze', { ...brief, references })), demo: false };
+  // A hosted AI server only accepts signed-in people, so guests get the demo engine.
+  if (health.ai && (!auth || auth.currentUser)) return { ...(await post<Analysis>('analyze', { ...brief, references })), demo: false };
   await new Promise((r) => setTimeout(r, 500));
   return { ...analyseDemo(brief), demo: true };
 }

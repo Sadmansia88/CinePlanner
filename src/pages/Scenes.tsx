@@ -4,6 +4,7 @@ import { ArrowDown, ArrowUp, Plus } from 'lucide-react';
 import { useStore } from '../lib/store';
 import type { Scene } from '../lib/types';
 import { uid } from '../lib/utils';
+import { readScript, splitScenes } from '../lib/script';
 import { Button, Empty, FormModal, Page } from '../components/ui';
 
 export default function Scenes() {
@@ -19,23 +20,28 @@ export default function Scenes() {
   });
   const swap = (i: number, j: number) => update((w) => ({ ...w, scenes: w.scenes.map((s) => (s.id === scenes[i].id ? { ...s, order: j } : s.id === scenes[j].id ? { ...s, order: i } : s)) }));
 
-  /** Split a plain-text screenplay on INT./EXT. headings. */
+  /** Turn a PDF or text screenplay into scenes. */
   async function importScript(file: File) {
-    if (file.size > 500_000) return toast('Script file must be under 500 KB.', true);
-    const parts = (await file.text()).split(/^(?=\s*(?:INT|EXT|INT\/EXT)[. ])/im).filter((p) => /^\s*(INT|EXT)/i.test(p));
-    if (!parts.length) return toast('No INT./EXT. scene headings found.', true);
-    const added = parts.map((p, i) => { const [heading, ...rest] = p.trim().split('\n'); return blank(heading.trim().slice(0, 200), rest.join('\n').trim().slice(0, 4000), i); });
-    update((w) => ({ ...w, scenes: [...w.scenes, ...added] }), `${added.length} scenes imported from script`);
-    toast(`Imported ${added.length} scenes`);
+    if (file.size > 10_000_000) return toast('Script file must be under 10 MB.', true);
+    try {
+      const parts = splitScenes(await readScript(file)).slice(0, 200);
+      if (!parts.length) return toast('No scene headings found. Start each scene with INT., EXT., Scene 1 or দৃশ্য ১.', true);
+      const added = parts.map((p, i) => blank(p.heading, p.script, i));
+      update((w) => ({ ...w, scenes: [...w.scenes, ...added] }), `${added.length} scenes imported from script`);
+      toast(`Imported ${added.length} scenes`);
+    } catch (e) {
+      console.error(e);
+      toast('Could not read that file.', true);
+    }
   }
 
   return (
     <Page title="Scene Manager" kicker="Script and scene order" actions={project && <>
-      <label className="cursor-pointer rounded-md border border-line px-3 py-1.5 text-sm font-semibold focus-within:outline-2">Import script (.txt)
-        <input type="file" accept=".txt,.fountain,text/plain" className="sr-only" disabled={!canEdit} onChange={(e) => { if (e.target.files?.[0]) importScript(e.target.files[0]); e.target.value = ''; }} /></label>
+      <label className="cursor-pointer rounded-md border border-line px-3 py-1.5 text-sm font-semibold focus-within:outline-2">Upload script (PDF / TXT)
+        <input type="file" accept=".pdf,.txt,.fountain,text/plain,application/pdf" className="sr-only" disabled={!canEdit} onChange={(e) => { if (e.target.files?.[0]) importScript(e.target.files[0]); e.target.value = ''; }} /></label>
       <Button variant="primary" disabled={!canEdit} onClick={() => setEditing(blank())}><Plus size={16} />New scene</Button>
     </>}>
-      {!scene ? <Empty title="No scenes yet">Add a scene or import a plain-text script.</Empty> : (
+      {!scene ? <Empty title="No scenes yet">Add a scene, or upload your script as PDF or text.</Empty> : (
         <div className="grid gap-8 md:grid-cols-[18rem_1fr]">
           <ol className="border-t border-line">
             {scenes.map((s, i) => (

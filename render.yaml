@@ -1,0 +1,20 @@
+# Hosts only the AI server. Secrets are typed into the Render dashboard, never committed.
+services:
+  - type: web
+    name: cineplanner-api
+    runtime: node
+    plan: free
+    buildCommand: npm install --include=dev
+    startCommand: npm start
+    healthCheckPath: /api/health
+    envVars:
+      - key: LLM_BASE_URL
+        value: https://generativelanguage.googleapis.com/v1beta/openai
+      - key: LLM_MODEL
+        value: gemini-3.8-flash
+      - key: LLM_API_KEY
+        sync: false
+      - key: FIREBASE_PROJECT_ID
+        value: cineplanner-88554
+      - key: ALLOWED_ORIGIN
+        value: https://sadmansia88.github.io

@@ -106,6 +106,9 @@ main a img, main a svg[role='img'], main li svg[role='img'] { transition: transf
 main a:hover img, main a:hover svg[role='img'], main li button:hover svg[role='img'] { transform: scale(1.04); }
 main a:has(img, svg[role='img']), main li button:has(svg[role='img']) { overflow: hidden; }
 
+.cinema { background-image: radial-gradient(60% 40% at 80% 0%, color-mix(in srgb, var(--accent) 24%, transparent), transparent), radial-gradient(50% 40% at 0% 60%, color-mix(in srgb, var(--creative) 16%, transparent), transparent); }
+.slate-stripes { background: repeating-linear-gradient(115deg, #f5f1e8 0 28px, #14171c 28px 56px); }
+
 .shimmer { background: linear-gradient(100deg, var(--card) 30%, var(--raised) 50%, var(--card) 70%) 0 0 / 200% 100%; animation: shimmer 1.2s linear infinite; }
 
 @media (prefers-reduced-motion: reduce) { *, *::before, *::after { animation: none !important; transition: none !important; } }

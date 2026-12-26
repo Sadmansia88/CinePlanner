@@ -5,16 +5,19 @@ import {
   ListOrdered, Menu, PanelLeftClose, PanelLeftOpen, Search, Settings, Sparkles, Users, Wallet, X,
 } from 'lucide-react';
 import { useStore } from '../lib/store';
+import { useGuest } from '../lib/guest';
+import { percentOf, projectTasks } from '../lib/progress';
 import { auth, logout } from '../lib/firebase';
 import { isoDate, niceDate } from '../lib/utils';
 import ThemeSwitch from './theme';
 import { Button } from './ui';
 
 const NAV = [
-  ['/', 'Dashboard', LayoutDashboard], ['/projects', 'My Projects', Film], ['/generator', 'AI Shot Generator', Sparkles],
-  ['/scenes', 'Scene Manager', Clapper], ['/shots', 'Shot Lists', ListOrdered], ['/storyboards', 'Storyboards', FrameIcon],
-  ['/schedule', 'Shooting Schedule', CalendarDays], ['/equipment', 'Equipment', Camera], ['/budget', 'Budget', Wallet],
-  ['/team', 'Team', Users], ['/reports', 'Reports', FileText], ['/settings', 'Settings', Settings],
+  ['', [['/', 'Dashboard', LayoutDashboard], ['/projects', 'My Projects', Film]]],
+  ['Plan', [['/scenes', 'Scene Manager', Clapper], ['/generator', 'AI Shot Generator', Sparkles], ['/shots', 'Shot Lists', ListOrdered], ['/storyboards', 'Storyboards', FrameIcon]]],
+  ['Shoot', [['/schedule', 'Shooting Schedule', CalendarDays], ['/equipment', 'Equipment', Camera], ['/team', 'Team', Users]]],
+  ['Money & reports', [['/budget', 'Budget', Wallet], ['/reports', 'Reports', FileText]]],
+  ['', [['/settings', 'Settings', Settings]]],
 ] as const;
 
 export default function Layout({ children }: { children: ReactNode }) {
@@ -23,15 +26,18 @@ export default function Layout({ children }: { children: ReactNode }) {
   const [mobile, setMobile] = useState(false);
   const [menu, setMenu] = useState<'' | 'bell' | 'user'>('');
   const [q, setQ] = useState('');
+  const [closed, setClosed] = useState<string[]>([]);
+  const signUp = useGuest();
   const nav = useNavigate();
   const { pathname } = useLocation();
 
   const today = isoDate(new Date());
+  const pending = project ? projectTasks(data, project).filter((t) => t.done < 1) : [];
   const notices = [
     ...data.days.filter((d) => d.projectId === project?.id && d.date >= today).slice(0, 3).map((d) => ({ text: `Shoot on ${niceDate(d.date)} at ${d.location}`, to: '/schedule' })),
-    ...(data.shots.some((s) => s.projectId === project?.id && s.status === 'Review') ? [{ text: 'Shots are waiting for review', to: '/shots' }] : []),
     ...data.budget.filter((b) => b.projectId === project?.id && data.expenses.filter((e) => e.projectId === b.projectId && e.category === b.category).reduce((a, e) => a + e.amount, 0) > b.estimated)
       .map((b) => ({ text: `${b.category} is over budget`, to: '/budget' })),
+    ...pending.map((t) => ({ text: `Pending: ${t.todo}`, to: t.to })),
   ];
 
   const term = q.trim().toLowerCase();
@@ -52,12 +58,24 @@ export default function Layout({ children }: { children: ReactNode }) {
           {!collapsed && <span className="font-display text-lg font-bold tracking-[0.08em]">CINEPLANNER</span>}
         </Link>
         <nav aria-label="Main" className="flex-1 overflow-y-auto py-3">
-          {NAV.map(([to, label, Icon]) => (
-            <NavLink key={to} to={to} end={to === '/'} title={label} onClick={() => setMobile(false)}
-              className={({ isActive }) => `flex items-center gap-3 border-l-[3px] px-4 py-2 text-sm transition ${isActive ? 'border-accent bg-accent/10 font-semibold text-fg' : 'border-transparent text-muted hover:bg-raised hover:text-fg'}`}>
-              <Icon size={17} className="shrink-0" />{collapsed ? <span className="sr-only">{label}</span> : label}
-            </NavLink>
-          ))}
+          {NAV.map(([group, items], g) => {
+            const open = !group || collapsed || !closed.includes(group);
+            return (
+              <div key={g} className={g ? 'mt-2' : ''}>
+                {group && !collapsed && (
+                  <button aria-expanded={open} onClick={() => setClosed(open ? [...closed, group] : closed.filter((x) => x !== group))} className="label flex w-full items-center justify-between px-5 py-1 uppercase tracking-wider">
+                    {group}<span aria-hidden="true">{open ? '−' : '+'}</span>
+                  </button>
+                )}
+                {open && items.map(([to, label, Icon]) => (
+                  <NavLink key={to} to={to} end={to === '/'} title={label} onClick={() => setMobile(false)}
+                    className={({ isActive }) => `flex items-center gap-3 border-l-[3px] px-4 py-2 text-sm transition ${isActive ? 'border-accent bg-accent/10 font-semibold text-fg' : 'border-transparent text-muted hover:bg-raised hover:text-fg'}`}>
+                    <Icon size={17} className="shrink-0" />{collapsed ? <span className="sr-only">{label}</span> : label}
+                  </NavLink>
+                ))}
+              </div>
+            );
+          })}
         </nav>
         <Button variant="quiet" className="m-2 hidden lg:flex" aria-label={collapsed ? 'Expand sidebar' : 'Collapse sidebar'} onClick={() => setCollapsed(!collapsed)}>
           {collapsed ? <PanelLeftOpen size={17} /> : <><PanelLeftClose size={17} /> Collapse</>}
@@ -87,10 +105,11 @@ export default function Layout({ children }: { children: ReactNode }) {
           <div className="ml-auto flex items-center gap-1 md:ml-2">
             <div className="relative">
               <Button variant="quiet" aria-label={`Notifications (${notices.length})`} aria-expanded={menu === 'bell'} onClick={() => setMenu(menu === 'bell' ? '' : 'bell')}>
-                <Bell size={17} />{notices.length > 0 && <span className="size-1.5 rounded-full bg-creative" />}
+                <Bell size={17} />{notices.length > 0 && <span className="rounded-full bg-creative px-1.5 text-xs font-bold text-on-accent">{notices.length}</span>}
               </Button>
               {menu === 'bell' && (
-                <div className="panel absolute right-0 top-11 w-64 py-1 shadow-xl">
+                <div className="panel fixed right-2 top-14 max-h-[70vh] w-72 overflow-auto py-1 shadow-xl">
+                  {project && <p className="border-b border-line px-3 py-2 text-sm font-semibold">{project.title}: {percentOf(projectTasks(data, project))}% complete</p>}
                   {notices.length === 0 && <p className="px-3 py-2 text-sm text-muted">You are all caught up.</p>}
                   {notices.map((n) => <button key={n.text} className="block w-full px-3 py-2 text-left text-sm hover:bg-raised" onClick={() => go(n.to)}>{n.text}</button>)}
                 </div>
@@ -109,6 +128,7 @@ export default function Layout({ children }: { children: ReactNode }) {
             </div>
           </div>
         </header>
+        {signUp && <p className="flex flex-wrap items-center gap-2 bg-accent/15 px-4 py-1.5 text-sm">You are trying CinePlanner. Data stays in this browser only.<button className="font-semibold underline" onClick={signUp}>Sign up to save it online</button></p>}
         {!canEdit && <p className="bg-info/20 px-6 py-1.5 text-sm text-info-text">You have view-only access to this project. Changes will not be saved.</p>}
         <main key={pathname.split('/')[1]}>{children}</main>
       </div>

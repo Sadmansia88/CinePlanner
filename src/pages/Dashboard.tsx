@@ -4,6 +4,7 @@ import { isoDate, money, niceDate } from '../lib/utils';
 import { Bar, Status } from '../components/ui';
 import Cover from '../components/Cover';
 import Quote from '../components/Quote';
+import { percentOf, projectTasks } from '../lib/progress';
 
 export default function Dashboard() {
   const { data, project, userName, setProjectId } = useStore();
@@ -61,14 +62,12 @@ export default function Dashboard() {
         <section>
           <h2 className="mb-3 text-xl font-semibold">Project progress</h2>
           {active.map((p) => {
-            const list = data.shots.filter((s) => s.projectId === p.id);
-            const done = list.filter((s) => s.status === 'Approved' || s.status === 'Shot').length;
-            const pct = list.length ? (done / list.length) * 100 : 0;
+            const pct = percentOf(projectTasks(data, p));
             return (
               <Link key={p.id} to={`/projects/${p.id}`} onClick={() => setProjectId(p.id)} className="flex items-center gap-4 border-b border-line py-3">
                 <Cover project={p} className="h-14 w-24 shrink-0 rounded" />
                 <div className="min-w-0 flex-1">
-                  <div className="mb-2 flex justify-between gap-2 text-sm"><strong className="truncate">{p.title}</strong><span className="text-muted">{Math.round(pct)}% of shots approved</span></div>
+                  <div className="mb-2 flex justify-between gap-2 text-sm"><strong className="truncate">{p.title}</strong><span className="text-muted">{Math.round(pct)}% complete</span></div>
                   <Bar value={pct} label={`${p.title} progress`} tone="bg-ok" />
                 </div>
               </Link>
