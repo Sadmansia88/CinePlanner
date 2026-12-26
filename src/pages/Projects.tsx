@@ -3,7 +3,7 @@ import { Link, useNavigate, useParams } from 'react-router-dom';
 import { Plus } from 'lucide-react';
 import { useStore } from '../lib/store';
 import type { Project } from '../lib/types';
-import { readImage, uid } from '../lib/utils';
+import { readCover, uid } from '../lib/utils';
 import { Bar, Button, Empty, FormModal, Page, Status, type FieldDef } from '../components/ui';
 import Cover from '../components/Cover';
 
@@ -31,7 +31,7 @@ function ProjectForm({ initial, isNew, onClose }: { initial: Project; isNew: boo
       }}>
       {(v, set) => (
         <label className="label">Cover image
-          <input type="file" accept="image/*" className="field mt-1" onChange={(e) => e.target.files?.[0] && readImage(e.target.files[0]).then((cover) => set({ cover })).catch((er) => toast(er.message, true))} />
+          <input type="file" accept="image/*" className="field mt-1" onChange={(e) => e.target.files?.[0] && readCover(e.target.files[0]).then((cover) => set({ cover })).catch((er) => toast(er.message, true))} />
           {v.cover && <img src={v.cover} alt="Cover preview" className="mt-2 h-28 w-full rounded object-cover" />}
         </label>
       )}
@@ -66,10 +66,12 @@ export function Projects() {
 
 export function ProjectWorkspace() {
   const { id } = useParams();
-  const { data, setProjectId } = useStore();
+  const { data, setProjectId, upsert, toast, canEdit } = useStore();
   const [editing, setEditing] = useState(false);
   const p = data.projects.find((x) => x.id === id);
   if (!p) return <Page title="Project not found"><Link to="/projects" className="underline">Back to projects</Link></Page>;
+  const changeCover = (file: File) =>
+    readCover(file).then((cover) => { upsert('projects', { ...p, cover }, `Cover picture changed for “${p.title}”`); toast('Picture updated'); }).catch((e) => toast(e.message, true));
   const count = (l: { projectId: string }[]) => l.filter((x) => x.projectId === p.id).length;
   const shots = data.shots.filter((s) => s.projectId === p.id);
   const pct = shots.length ? (shots.filter((s) => s.status === 'Approved' || s.status === 'Shot').length / shots.length) * 100 : 0;
@@ -77,6 +79,15 @@ export function ProjectWorkspace() {
     <div>
       <div className="relative">
         <Cover project={p} className="h-64 sm:h-80" />
+        {canEdit && (
+          <div className="no-print absolute right-3 top-3 flex gap-2">
+            <label className="cursor-pointer rounded-md bg-black/70 px-3 py-1.5 text-sm font-semibold text-white focus-within:outline-2">
+              Change picture
+              <input type="file" accept="image/*" className="sr-only" onChange={(e) => { if (e.target.files?.[0]) changeCover(e.target.files[0]); e.target.value = ''; }} />
+            </label>
+            {p.cover && <button className="rounded-md bg-black/70 px-3 py-1.5 text-sm font-semibold text-white" onClick={() => upsert('projects', { ...p, cover: '' })}>Remove</button>}
+          </div>
+        )}
         <div className="absolute inset-x-0 bottom-0 bg-gradient-to-t from-black/85 to-transparent px-4 pb-4 pt-16 text-white sm:px-8">
           <h1 className="text-4xl font-semibold sm:text-5xl">{p.title}</h1>
           <p className="text-sm opacity-90">{p.genre}</p>

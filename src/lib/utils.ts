@@ -27,6 +27,15 @@ export function readImage(file: File, max = 1280): Promise<string> {
   });
 }
 
+/** Covers are stored inside the project record (no file storage needed), so keep them small. */
+export async function readCover(file: File): Promise<string> {
+  for (const max of [1600, 1200, 900, 640]) {
+    const data = await readImage(file, max);
+    if (data.length < 600_000) return data;
+  }
+  throw new Error('That picture is too detailed to store. Please try another.');
+}
+
 export function downloadFile(name: string, content: string, type: string) {
   const a = document.createElement('a');
   a.href = URL.createObjectURL(new Blob([type === 'text/csv' ? '\uFEFF' + content : content], { type }));

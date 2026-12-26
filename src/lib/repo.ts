@@ -96,7 +96,9 @@ export function firestoreRepo(user: User): Repo {
         const access = accessFields(p, next.members);
         if (before === p && JSON.stringify(accessFields(p, prev.members)) === JSON.stringify(access)) continue;
         const isOwner = access.ownerId === user.uid;
-        const body = clean(await uploadImages(p, p.id)) as object;
+        // The cover stays inline in the document, so it works without Cloud Storage.
+        const { cover, ...rest } = p;
+        const body = clean({ ...((await uploadImages(rest, p.id)) as object), ...(cover !== undefined && { cover }) });
         if (!owners.has(p.id)) {
           await setDoc(doc(database, 'projects', p.id), { ...body, ...access });
           owners.set(p.id, user.uid);
