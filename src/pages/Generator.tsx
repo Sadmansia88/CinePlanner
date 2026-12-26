@@ -1,5 +1,6 @@
 import { useState } from 'react';
 import { useNavigate, useSearchParams } from 'react-router-dom';
+import { auth } from '../lib/firebase';
 import { Sparkles, Trash2 } from 'lucide-react';
 import { useStore } from '../lib/store';
 import { analyse, generateImage } from '../lib/api';
@@ -90,7 +91,7 @@ export default function Generator() {
           <div className="flex flex-wrap items-center justify-between gap-2">
             <h1 className="text-3xl font-semibold">AI Shot Generator</h1>
             <span className={`rounded border px-2 py-1 text-xs font-semibold ${health.ai ? 'border-ok text-ok-text' : 'border-accent text-accent-text'}`}>
-              {health.ai ? 'AI connected' : 'DEMO MODE — rule-based, no AI model'}
+              {health.ai && (!auth || auth.currentUser) ? 'AI connected' : 'DEMO MODE — rule-based, no AI model'}
             </span>
           </div>
           <label className="mt-6 block">
@@ -120,7 +121,7 @@ export default function Generator() {
 
         <aside aria-label="Generation controls" className="flex flex-col gap-4 border-line bg-sidebar p-5 xl:border-l">
           {select('Output language', 'language', LANGUAGES)}
-          {!health.ai && <p className="-mt-2 text-xs text-muted">Demo mode follows the script of your text.</p>}
+          {!(health.ai && (!auth || auth.currentUser)) && <p className="-mt-2 text-xs text-muted">Demo mode follows the script of your text.</p>}
           {select('Mood', 'mood', ['Mystery', 'Tense', 'Melancholy', 'Romantic', 'Hopeful', 'Comic', 'Calm'])}
           {select('Visual style', 'visualStyle', ['Naturalistic', 'Film noir', 'Documentary', 'Warm nostalgic', 'High contrast', 'Minimalist'])}
           <fieldset><legend className="label mb-1">Aspect ratio</legend>
